@@ -10,6 +10,11 @@ class Settings(BaseSettings):
     app_name: str = "La mesa de Don Juan API"
     database_url: str
     jwt_secret_key: str
+    backend_cors_origins: str = (
+        "http://localhost:5173,"
+        "https://www.lamesadedonjuan.website,"
+        "https://lamesadedonjuan.website"
+    )
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 480
     cookie_secure: bool = True

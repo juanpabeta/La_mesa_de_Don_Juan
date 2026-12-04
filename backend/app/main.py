@@ -2,6 +2,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import WebSocket, WebSocketDisconnect
+from app.core.config import get_settings
 from app.core.database import SessionLocal
 from app.core.security import decode_access_token
 from app.core.exceptions import AuthenticationError
@@ -20,9 +21,9 @@ app = FastAPI(title="La mesa de Don Juan API", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:5173",
-        "https://www.lamesadedonjuan.website",
-        "https://lamesadedonjuan.website",
+        origin.strip()
+        for origin in get_settings().backend_cors_origins.split(",")
+        if origin.strip()
     ],
     allow_credentials=True,
     allow_methods=["*"],

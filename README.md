@@ -1,191 +1,101 @@
-# La mesa de Don Juan
+# La Mesa de Don Juan
 
-La mesa de Don Juan es un sistema para restaurantes, diseñado para coordinar mesas, pedidos, cocina, incidencias, empleados y reportes en tiempo real.
+Plataforma web para coordinar la operación diaria de restaurantes. Sitio del proyecto: [lamesadedonjuan.website](https://www.lamesadedonjuan.website).
+
+## Descripción del sistema
+
+La Mesa de Don Juan ayuda a los restaurantes a organizar sus pedidos y reducir uno de los problemas más comunes del servicio: las comandas en papel que se pierden, se deterioran o se confunden. Estos errores pueden causar demoras, platos equivocados y clientes insatisfechos.
+
+El sistema sustituye el proceso manual por un flujo digital centralizado. El pedido se registra cuando el mesero lo toma en la mesa, aparece como ticket activo en cocina y se mantiene disponible hasta el cobro en caja. Así, el equipo puede seguir cada pedido y coordinar su entrega a tiempo.
+
+Entre sus funciones principales están el control de acceso por roles (Administrador, Mesero, Cocina y Cajero), la gestión de mesas, el menú en vivo con disponibilidad de platos, el registro de incidencias y los reportes de tiempos de atención.
 
 ## Tecnologías
 
-- Frontend: React 18, TypeScript, Vite y Tailwind CSS
-- Backend: FastAPI, SQLAlchemy Async, Pydantic y PostgreSQL
-- Tiempo real: WebSockets
-- Autenticación: JWT almacenado en cookie `HttpOnly`
-- Pruebas: Pytest, Cypress y Vitest
-- Contenedores: Docker y Docker Compose
-- CI: GitHub Actions
+### Frontend
 
-## Funcionalidades
+- **React** construye la interfaz con componentes reutilizables.
+- **TypeScript** ayuda a detectar errores y mantener tipos consistentes.
+- **Vite** proporciona el servidor de desarrollo y genera la versión de producción.
+- **Tailwind CSS** permite definir los estilos de la interfaz mediante clases de utilidad.
 
-- Autenticación por roles y rutas protegidas
-- Administración de empleados con desactivación lógica
-- Gestión de mesas, zonas y transferencia de comandas
-- Catálogo de platos y estado agotado
-- Flujo de pedidos: pendiente, preparación, listo y entregado
-- Pantalla KDS y sincronización mediante WebSockets
-- Incidencias con trazabilidad y auditoría
-- Reportes por periodo y exportación CSV/JSON
-- Importación y persistencia en PostgreSQL
+### Backend
 
-## Arquitectura
+- **Python** es el lenguaje de la lógica del servidor.
+- **FastAPI** expone la API y atiende las solicitudes del frontend.
+- **SQLAlchemy asíncrono con asyncpg** gestiona las operaciones con PostgreSQL sin bloquear el servidor mientras espera consultas.
+- **Pydantic** valida y estructura los datos de entrada y salida.
+- **Pytest** ejecuta las pruebas automatizadas del backend.
 
-```text
-proyecto-restaurantes/
-├── backend/
-│   ├── app/
-│   │   ├── core/
-│   │   └── modules/
-│   ├── alembic/
-│   ├── tests/
-│   └── docker-compose.yml
-├── frontend/
-│   ├── src/
-│   └── cypress/
-└── .github/workflows/
-```
+### Base de datos
 
-## Requisitos
+- **PostgreSQL**, alojado en **Neon**, almacena la información del restaurante. La aplicación se conecta de forma asíncrona mediante `asyncpg`.
 
-- Python 3.14 o compatible
-- Node.js 20 o superior
-- PostgreSQL 18
-- Docker Desktop opcional
+### Infraestructura y despliegue
 
-## Configuración local
+- **Vercel** aloja el frontend.
+- **Render** ejecuta el backend.
 
-### 1. Backend
+## Cómo ejecutar
+
+Los siguientes comandos están preparados para PowerShell. Se necesita Git, Python 3.14 o superior, Node.js y acceso a una base PostgreSQL, por ejemplo una base de Neon.
+
+### 1. Clonar el repositorio
 
 ```powershell
-cd backend
-Copy-Item .env.example .env
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+git clone https://github.com/juanpabeta/La_mesa_de_Don_Juan.git
+Set-Location La_mesa_de_Don_Juan
 ```
 
-Completa `.env` con una URL PostgreSQL válida, una clave JWT segura y la configuración de cookie.
+### 2. Configurar y ejecutar el backend
+
+Crea `backend\.env` con una URL de conexión de Neon (usa el formato asyncpg), una clave JWT privada y los orígenes permitidos para CORS. Para desarrollo local, el origen del frontend es `http://localhost:5173`.
 
 ```env
-DATABASE_URL=postgresql+asyncpg://postgres:tu-password@127.0.0.1:5433/kitchen_flow
-JWT_SECRET_KEY=una-clave-segura-de-al-menos-32-caracteres
+DATABASE_URL=postgresql+asyncpg://USUARIO:CONTRASENA@HOST/BASE_DE_DATOS?ssl=require
+JWT_SECRET_KEY=reemplaza-por-una-clave-aleatoria-de-al-menos-32-caracteres
 COOKIE_SECURE=false
+BACKEND_CORS_ORIGINS=http://localhost:5173,https://www.lamesadedonjuan.website,https://lamesadedonjuan.website
 ```
 
-Inicia PostgreSQL:
+Instala las dependencias, aplica las migraciones y levanta la API:
 
 ```powershell
-docker compose up -d db
-```
-
-Ejecuta las migraciones y el servidor:
-
-```powershell
+Set-Location backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-Documentación interactiva:
+La API estará disponible en `http://localhost:8000` y su documentación interactiva en `http://localhost:8000/docs`. Mantén este terminal abierto.
 
-- Swagger: http://127.0.0.1:8000/docs
-- ReDoc: http://127.0.0.1:8000/redoc
+### 3. Configurar y ejecutar el frontend
 
-### 2. Frontend
+En una segunda ventana de PowerShell, desde la raíz del repositorio, crea `frontend\.env`:
+
+```env
+VITE_API_URL=http://localhost:8000/api/v1
+VITE_WS_URL=ws://localhost:8000/api/v1/ws
+```
+
+Instala los paquetes y ejecuta el servidor de desarrollo:
 
 ```powershell
-cd frontend
-Copy-Item .env.example .env
+Set-Location frontend
 npm install
 npm run dev
 ```
 
-Aplicación: http://127.0.0.1:5173
+Abre `http://localhost:5173` en el navegador.
 
-## Ejecutar con Docker Compose
+### 4. Ejecutar las pruebas del backend
 
-Desde `backend/`:
-
-```powershell
-docker compose up --build
-```
-
-El backend estará disponible en http://127.0.0.1:8000 y PostgreSQL en el puerto 5433.
-
-## Pruebas
-
-### Backend
+Desde una terminal nueva, en la raíz del repositorio:
 
 ```powershell
-cd backend
-python -m pytest -q
+Set-Location backend
+.\.venv\Scripts\Activate.ps1
+pytest
 ```
-
-La suite cubre autenticación, RBAC, usuarios, mesas, menú, pedidos, cocina, incidencias, reportes y WebSockets.
-
-### Frontend unitario
-
-```powershell
-cd frontend
-npm test
-npm run build
-```
-
-### Cypress E2E
-
-Con backend y frontend activos:
-
-```powershell
-cd frontend
-npm run cy:open
-```
-
-O ejecución encabezada:
-
-```powershell
-npm run cy:run
-```
-
-## GitHub Actions
-
-- `backend-ci.yml`: instala el backend, valida pip y ejecuta Pytest.
-- `frontend-ci.yml`: instala dependencias, ejecuta Vitest y compila Vite.
-- Ambos workflows se ejecutan en pull requests y pushes a `main`.
-
-## Seguridad
-
-- Nunca subas `.env`, claves JWT ni credenciales de PostgreSQL.
-- Usa secretos de GitHub Actions para valores sensibles.
-- Mantén `COOKIE_SECURE=true` en HTTPS.
-- Cambia las claves y contraseñas antes de publicar el proyecto.
-
-## Variables principales
-
-Para publicar la aplicación en el dominio público:
-
-- Sitio: `https://www.lamesadedonjuan.website`
-- API: `https://www.lamesadedonjuan.website/api/v1`
-- WebSocket: `wss://www.lamesadedonjuan.website/api/v1/ws`
-
-### Backend
-
-| Variable                        | Descripción                       |
-| ------------------------------- | ---------------------------------- |
-| `DATABASE_URL`                | Conexión asyncpg a PostgreSQL     |
-| `JWT_SECRET_KEY`              | Clave de firma JWT                 |
-| `COOKIE_SECURE`               | Cookie segura únicamente en HTTPS |
-| `JWT_ALGORITHM`               | Algoritmo JWT, normalmente HS256   |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | Duración de la sesión            |
-
-### Frontend
-
-| Variable         | Descripción        |
-| ---------------- | ------------------- |
-| `VITE_API_URL` | URL base de FastAPI |
-| `VITE_WS_URL`  | URL del WebSocket   |
-
-## API principal
-
-- `/api/v1/auth`
-- `/api/v1/usuarios`
-- `/api/v1/mesas`
-- `/api/v1/menu`
-- `/api/v1/pedidos`
-- `/api/v1/incidencias`
-- `/api/v1/reportes`
-- `/api/v1/ws`
